@@ -142,10 +142,10 @@ export function GovernanceWorkbench() {
           <h3 className="text-lg font-semibold">Releases</h3>
           <form onSubmit={createRelease} className="mt-4 flex flex-col gap-3">
             <label className="text-sm font-medium">Release name
-              <input data-testid="release-name" required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} className="mt-1 w-full rounded-md border border-slate-300 p-2" placeholder="November release" />
+              <input data-testid="release-name" required disabled={loading} maxLength={120} value={name} onChange={(e) => setName(e.target.value)} className="mt-1 w-full rounded-md border border-slate-300 p-2" placeholder="November release" />
             </label>
             <label className="text-sm font-medium">Version
-              <input data-testid="release-version" required maxLength={80} value={version} onChange={(e) => setVersion(e.target.value)} className="mt-1 w-full rounded-md border border-slate-300 p-2" placeholder="1.2.0" />
+              <input data-testid="release-version" required disabled={loading} maxLength={80} value={version} onChange={(e) => setVersion(e.target.value)} className="mt-1 w-full rounded-md border border-slate-300 p-2" placeholder="1.2.0" />
             </label>
             <button data-testid="create-release" disabled={busy || loading} className="rounded-md bg-sky-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">Create release</button>
           </form>
