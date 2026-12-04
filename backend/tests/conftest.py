@@ -49,12 +49,6 @@ def business_session():
 @pytest.fixture(autouse=True)
 def business_identity(request, monkeypatch):
     """Legacy business contracts use a synthetic Lead. Access tests own their identities."""
-    from fastapi.testclient import TestClient
-    from app import access
-    from app.db import SessionLocal
-    from sqlalchemy import event
-    from uuid import uuid4
-
     suite = request.path.parent.name
     if (
         suite not in ("api", "integration")
@@ -62,6 +56,12 @@ def business_identity(request, monkeypatch):
     ):
         yield
         return
+    from fastapi.testclient import TestClient
+    from app import access
+    from app.db import SessionLocal
+    from sqlalchemy import event
+    from uuid import uuid4
+
     origin = "https://localhost:13136"
     monkeypatch.setenv("QM_ORIGIN", origin)
     token = ""

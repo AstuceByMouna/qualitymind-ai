@@ -156,3 +156,59 @@ def test_access(monkeypatch):
         if k.startswith("/api/")
         for m in v
     }
+    with engine.begin() as c:
+        sql(
+            c,
+            "UPDATE qm_sessions SET expires=now()-interval '1 second' WHERE token=:t",
+            t=digest(sibling.cookies[COOKIE]),
+        )
+        expired = invite(c, p, None, Grant(**grant))["token"]
+        sql(
+            c,
+            "UPDATE qm_invites SET expires=now()-interval '1 second' WHERE token=:t",
+            t=digest(expired),
+        )
+    assert sibling.get(path).status_code == 401
+    assert (
+        client()
+        .post("/access/activate", json=dict(activation, token=expired))
+        .status_code
+        == 401
+    )
+    anonymous = client()
+    for key in POLICY:
+        method, template = key.split()
+        assert (
+            anonymous.request(
+                method, re.sub(r"{[^}]+}", str(uuid4()), template)
+            ).status_code
+            == 401
+        )
+    assert anonymous.get("/openapi.json").status_code == 404
+    assert (
+        anonymous.post(
+            "/access/login", json=ad, headers={"X-QM-Request": ""}
+        ).status_code
+        == 403
+    )
+    with engine.begin() as c:
+        sql(c, "UPDATE qm_limits SET hits=12 WHERE bucket=:b", b=digest(email))
+    assert anonymous.post("/access/activate", json=activation).status_code == 429
+    from sqlalchemy.exc import IntegrityError
+    import pytest
+
+    # Even a valid parent UUID cannot be linked from a sibling project.
+    with pytest.raises(IntegrityError) as failure:
+        with engine.begin() as c:
+            actor = sql(
+                c, "SELECT account FROM qm_members WHERE project=:p LIMIT 1", p=q
+            ).scalar()
+            sql(c, "SELECT set_config('qm.actor',:a,true)", a=str(actor))
+            sql(
+                c,
+                "INSERT INTO acceptance_criteria(id,project_id,requirement_id,content,position) VALUES(:id,:p,:r,'Synthetic',1)",
+                id=uuid4(),
+                p=q,
+                r=result.json()["id"],
+            )
+    assert failure.value.orig.sqlstate == "23503"
