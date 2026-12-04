@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { test, expect } from "@playwright/test";
 
 test("QA-87 CSV preview and confirm", async ({page}) => {
@@ -43,22 +44,51 @@ test("QA-98 file picker supports long names and resets preview when replaced", a
   await expect(page.getByTestId("requirement-import-preview")).toBeEnabled();
 });
 
-test("QA-100 multiple imported requirements collapse the form and show verified navigation", async ({page}) => {
-  const suffix=Math.random().toString(36).slice(2);
-  await page.goto("/?page=2");
-  const rows="external_id,title,description\n"+suffix+"-01,Imported alpha "+suffix+",Example A\n"+
-    suffix+"-02,Imported beta "+suffix+",Example B\n";
-  await page.getByTestId("requirement-import-file").setInputFiles({
-    name:"QA100-batch-"+suffix+".csv",mimeType:"text/csv",buffer:Buffer.from(rows)
-  });
-  await page.getByTestId("requirement-import-preview").click();
-  await expect(page.getByTestId("requirement-import-results")).toContainText("2 create");
-  await page.getByTestId("requirement-import-confirm").click();
-  await expect(page.getByTestId("requirement-import-completed")).toContainText("2 created");
-  await expect(page.getByTestId("requirement-import-completed-link")).toHaveCount(2);
-  await expect(page.getByTestId("requirement-import-file")).toHaveCount(0);
-  await expect(page).toHaveURL("/");
-  await page.getByTestId("requirement-import-another").click();
-  await expect(page.getByTestId("requirement-import-file")).toHaveCount(1);
-  await expect(page.getByTestId("requirement-import-preview")).toBeDisabled();
+test("QA-100 multiple imported requirements collapse the form and show verified navigation", async ({ page, request }) => {
+  const prefix = "QA100-" + randomUUID();
+  const fixtureIds: string[] = [];
+
+  try {
+    for (let index = 1; index <= 6; index++) {
+      const response = await request.post("/api/requirements", {
+        data: {
+          title: `${prefix} requirement ${index}`,
+          description: "Synthetic requirement for the second registry page.",
+        },
+      });
+      expect(response.status()).toBe(201);
+      fixtureIds.push((await response.json()).id);
+    }
+
+    const secondPage = "/?page=2&q=" + encodeURIComponent(prefix);
+    await page.goto(secondPage);
+    await expect(page.getByText(/Page 2 of 2 · Records 6–6 of 6/)).toBeVisible();
+    await expect(page).toHaveURL(secondPage);
+
+    const filename = prefix + ".csv";
+    const rows = "external_id,title,description\n" +
+      `${prefix}-01,Imported alpha ${prefix},Example A\n` +
+      `${prefix}-02,Imported beta ${prefix},Example B\n`;
+    await page.getByTestId("requirement-import-file").setInputFiles({
+      name: filename,
+      mimeType: "text/csv",
+      buffer: Buffer.from(rows),
+    });
+    await expect(page.getByTestId("requirement-import-selected-file")).toHaveText("Selected file: " + filename);
+    await page.getByTestId("requirement-import-preview").click();
+    await expect(page.getByTestId("requirement-import-results")).toContainText("2 create");
+    await page.getByTestId("requirement-import-confirm").click();
+    await expect(page.getByTestId("requirement-import-completed")).toContainText("2 created");
+    await expect(page.getByTestId("requirement-import-completed-link")).toHaveCount(2);
+    await expect(page.getByTestId("requirement-import-file")).toHaveCount(0);
+    await expect(page).toHaveURL("/");
+    await page.getByTestId("requirement-import-another").click();
+    await expect(page.getByTestId("requirement-import-file")).toHaveCount(1);
+    await expect(page.getByTestId("requirement-import-preview")).toBeDisabled();
+  } finally {
+    for (const id of fixtureIds) {
+      const response = await request.post(`/api/requirements/${id}/archive`);
+      expect.soft(response.status(), `archive synthetic fixture ${id}`).toBe(200);
+    }
+  }
 });
