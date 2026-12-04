@@ -1,7 +1,12 @@
 import { backend } from "@/lib/backend";
 import Access from "./form";
 
-export default async function Page() {
+import { Suspense } from "react";
+export default function Page() {
+  return <Suspense fallback={<p>Loading account…</p>}><Account /></Suspense>;
+}
+
+async function Account() {
   const response = await backend("/access/me");
   const user = response.ok ? await response.json() : null;
   const members = user?.admin ? await backend("/access/members") : null;
