@@ -12,10 +12,10 @@ test("QA84-TC01 @real-api @qa-only - edit persists, then restore fixture", async
 }, testInfo) => {
   const id = process.env.QA84_FIXTURE_UUID;
   const base = String(testInfo.project.use.baseURL ?? "");
-  test.skip(!id || base !== "http://127.0.0.1:3001",
+  test.skip(!id || base !== "https://127.0.0.1:3001",
     "Requires isolated QA frontend (3001) and QA84_FIXTURE_UUID.");
 
-  const apiUrl = `http://127.0.0.1:8001/api/v1/requirements/${id}`;
+  const apiUrl = `https://127.0.0.1:8001/api/v1/requirements/${id}`;
   const before = await request.get(apiUrl);
   expect(before.ok(), "The QA fixture must already exist").toBeTruthy();
   const original = (await before.json()) as {
@@ -53,9 +53,9 @@ test("QA84-TC02 @qa-only - Cancel does not write and edit reloads original", asy
   page, request,
 }, testInfo) => {
   const id = process.env.QA84_FIXTURE_UUID;
-  test.skip(!id || testInfo.project.use.baseURL !== "http://127.0.0.1:3001",
+  test.skip(!id || testInfo.project.use.baseURL !== "https://127.0.0.1:3001",
     "Requires QA fixture and isolated QA frontend.");
-  const api = `http://127.0.0.1:8001/api/v1/requirements/${id}`;
+  const api = `https://127.0.0.1:8001/api/v1/requirements/${id}`;
   const original = await (await request.get(api)).json() as { title: string; description: string };
   const edit = new RequirementEditPage(page);
   await edit.goto(id!);
@@ -75,7 +75,7 @@ test("QA84-TC03 @qa-only - invalid input focuses field and prevents PATCH", asyn
   page,
 }, testInfo) => {
   const id = process.env.QA84_FIXTURE_UUID;
-  test.skip(!id || testInfo.project.use.baseURL !== "http://127.0.0.1:3001",
+  test.skip(!id || testInfo.project.use.baseURL !== "https://127.0.0.1:3001",
     "Requires QA fixture and isolated QA frontend.");
   const edit = new RequirementEditPage(page);
   let patches = 0;
@@ -94,7 +94,7 @@ test("QA84-TC03 @qa-only - invalid input focuses field and prevents PATCH", asyn
 test("QA84-TC04 @qa-only - non-existing requirement shows 404", async ({
   page,
 }, testInfo) => {
-  test.skip(testInfo.project.use.baseURL !== "http://127.0.0.1:3001",
+  test.skip(testInfo.project.use.baseURL !== "https://127.0.0.1:3001",
     "Only the isolated QA frontend is allowed.");
   await page.goto("/requirements/00000000-0000-4000-8000-000000000000/edit");
   await expect(page.getByRole("heading", { name: "This requirement is unavailable" })).toBeVisible();
@@ -104,7 +104,7 @@ test("QA84-TC05 @mock-api @qa-only - error preserves values and enables retry", 
   page,
 }, testInfo) => {
   const id = process.env.QA84_FIXTURE_UUID;
-  test.skip(!id || testInfo.project.use.baseURL !== "http://127.0.0.1:3001",
+  test.skip(!id || testInfo.project.use.baseURL !== "https://127.0.0.1:3001",
     "Requires QA fixture and isolated QA frontend.");
   const edit = new RequirementEditPage(page);
   await page.route("**/api/requirements/**", async (route) => {
@@ -132,7 +132,7 @@ test("QA84-TC06 @critical @mock-api @qa-only - concurrent edit submissions are b
   page,
 }, testInfo) => {
   const id = process.env.QA84_FIXTURE_UUID;
-  test.skip(!id || testInfo.project.use.baseURL !== "http://127.0.0.1:3001",
+  test.skip(!id || testInfo.project.use.baseURL !== "https://127.0.0.1:3001",
     "Requires QA fixture and isolated QA frontend.");
 
   let patchCount = 0;
@@ -175,10 +175,10 @@ test("QA91-TC01 @real-api @qa-only - three rapid consecutive edits persist corre
   page, request,
 }, testInfo) => {
   const id = process.env.QA84_FIXTURE_UUID;
-  test.skip(!id || String(testInfo.project.use.baseURL ?? "") !== "http://127.0.0.1:3001",
+  test.skip(!id || String(testInfo.project.use.baseURL ?? "") !== "https://127.0.0.1:3001",
     "Dedicated QA fixture and isolated QA frontend required");
 
-  const api = `http://127.0.0.1:8001/api/v1/requirements/${id}`;
+  const api = `https://127.0.0.1:8001/api/v1/requirements/${id}`;
   const originalResponse = await request.get(api);
   expect(originalResponse.ok()).toBeTruthy();
   const original = await originalResponse.json() as {
@@ -244,7 +244,7 @@ test("QA91-TC02 @qa-only - edit Back link returns to the same requirement", asyn
   page,
 }, testInfo) => {
   const id = process.env.QA84_FIXTURE_UUID;
-  test.skip(!id || testInfo.project.use.baseURL !== "http://127.0.0.1:3001",
+  test.skip(!id || testInfo.project.use.baseURL !== "https://127.0.0.1:3001",
     "Requires isolated QA frontend and fixture.");
 
   const edit = new RequirementEditPage(page);
@@ -260,10 +260,10 @@ test("QA93-TC01 @real-api @qa-only - 255-character title stays readable in regis
   page, request,
 }, testInfo) => {
   const id = process.env.QA84_FIXTURE_UUID;
-  test.skip(!id || testInfo.project.use.baseURL !== "http://127.0.0.1:3001",
+  test.skip(!id || testInfo.project.use.baseURL !== "https://127.0.0.1:3001",
     "Requires isolated QA fixture and frontend.");
 
-  const api = `http://127.0.0.1:8001/api/v1/requirements/${id}`;
+  const api = `https://127.0.0.1:8001/api/v1/requirements/${id}`;
   const originalResponse = await request.get(api);
   expect(originalResponse.ok()).toBeTruthy();
   const original = await originalResponse.json() as {

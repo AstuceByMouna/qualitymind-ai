@@ -6,9 +6,9 @@ test("QA94-TC01 @real-api @qa-only - add, edit, cancel and delete isolated crite
   page, request,
 }, testInfo) => {
   const requirementId = process.env.QA84_FIXTURE_UUID;
-  test.skip(!requirementId || testInfo.project.use.baseURL !== "http://127.0.0.1:3001",
+  test.skip(!requirementId || testInfo.project.use.baseURL !== "https://127.0.0.1:3001",
     "Needs dedicated QA requirement and isolated frontend.");
-  const api = "http://127.0.0.1:8001/api/v1/requirements/" + requirementId + "/acceptance-criteria";
+  const api = "https://127.0.0.1:8001/api/v1/requirements/" + requirementId + "/acceptance-criteria";
   const before = await request.get(api);
   expect(before.ok()).toBeTruthy();
   const original = (await before.json()) as {

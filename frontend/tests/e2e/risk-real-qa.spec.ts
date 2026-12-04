@@ -6,7 +6,7 @@ test("QA-111 @smoke @real-qa assesses risk through browser/API/PostgreSQL and pe
   // Do not reuse the shared QA-84 fixture: concurrent suites may edit/archive it.
   // Create a private disposable QA requirement for each retry, to avoid leaked HIGH state.
   const title = "QA111 isolated risk " + Math.random().toString(36).slice(2);
-  const api = "http://127.0.0.1:8001/api/v1/requirements";
+  const api = "https://127.0.0.1:8001/api/v1/requirements";
   const created = await page.request.post(api, {
     data: { title, description: "Disposable QA-111 browser/database regression fixture" },
   });

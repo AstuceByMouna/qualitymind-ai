@@ -48,13 +48,19 @@ jobs:
           PY
           python scripts/qa_env.py db-up
           python scripts/qa_env.py migrate
+          python scripts/ci_identity.py
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=localhost" -addext "subjectAltName=IP:127.0.0.1,DNS:localhost" -keyout "$RUNNER_TEMP/key.pem" -out "$RUNNER_TEMP/cert.pem"
+          echo "QM_TLS_KEY=$RUNNER_TEMP/key.pem" >> "$GITHUB_ENV"
+          for name in QM_TLS_CERT NODE_EXTRA_CA_CERTS SSL_CERT_FILE CURL_CA_BUNDLE; do
+            echo "$name=$RUNNER_TEMP/cert.pem" >> "$GITHUB_ENV"
+          done
       - name: Create QA-85 disposable fixtures
         run: python scripts/qa85_ci_fixture.py seed
       - name: Start isolated QA API
         run: |
           nohup python scripts/qa_env.py api > /tmp/qa85-api.log 2>&1 &
           for i in $(seq 1 50); do
-            if curl -fsS http://127.0.0.1:8001/health > /dev/null; then exit 0; fi
+            if curl -fsS https://127.0.0.1:8001/health > /dev/null; then exit 0; fi
             sleep 2
           done
           exit 1
@@ -62,7 +68,7 @@ jobs:
         run: |
           nohup python scripts/qa_env.py frontend > /tmp/qa85-frontend.log 2>&1 &
           for i in $(seq 1 60); do
-            if curl -fsS http://127.0.0.1:3001/ > /dev/null; then exit 0; fi
+            if curl -fsS https://127.0.0.1:3001/access > /dev/null; then exit 0; fi
             sleep 2
           done
           exit 1
