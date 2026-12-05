@@ -150,7 +150,7 @@ def main() -> None:
         if npm is None:
             raise RuntimeError("npm is missing from PATH.")
         subprocess.run(
-            [npm, "run", "dev", "--", "--hostname", "127.0.0.1", "--port", "3001", "--experimental-https", "--experimental-https-key", env["QM_TLS_KEY"], "--experimental-https-cert", env["QM_TLS_CERT"]],
+            [npm, "run", "dev", "--", "--hostname", "127.0.0.1", "--port", "3001", "--experimental-https", "--experimental-https-key", env["QM_TLS_KEY"], "--experimental-https-cert", env["QM_TLS_CERT"], "--experimental-https-ca", env["QM_TLS_CERT"]],
             cwd=FRONTEND, env=env, check=True,
         )
     elif args.action == "check":
