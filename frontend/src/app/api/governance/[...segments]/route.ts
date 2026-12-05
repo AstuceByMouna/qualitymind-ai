@@ -52,6 +52,8 @@ async function forward(request: Request, context: Context, method: "GET" | "POST
         : response.status === 404 ? "The selected item was not found."
         : response.status === 409 ? "This item already exists, or this state change is not allowed."
         : "The action could not be completed.";
+      if (response.status === 401 || response.status === 403)
+        return NextResponse.json({error:"Access denied"}, {status:response.status});
       const status = [404, 409, 422].includes(response.status) ? response.status : 502;
       return NextResponse.json({ error: message }, { status });
     }
