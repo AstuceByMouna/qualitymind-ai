@@ -12,7 +12,7 @@ BASE = "/api/v1/releases"
 
 
 def test_governance_contract_and_no_go_endpoint():
-    schema = client.get("/openapi.json").json()
+    schema = app.openapi()
     assert BASE in schema["paths"]
     assert f"{BASE}/{{release_id}}/readiness" in schema["paths"]
     assert not any("/approve" in path for path in schema["paths"])

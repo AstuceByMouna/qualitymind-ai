@@ -29,7 +29,7 @@ BACKEND = ROOT / "backend"
 FRONTEND = ROOT / "frontend"
 QA_ENV = ROOT / ".env.qa"
 QA_NAME = "qualitymind_qa"
-QA_API_URL = "http://127.0.0.1:8001"
+QA_API_URL = "https://127.0.0.1:8001"
 
 
 def get_environment() -> dict[str, str]:
@@ -56,7 +56,7 @@ def get_environment() -> dict[str, str]:
     env["DATABASE_URL"] = url.render_as_string(hide_password=False)
     env["POSTGRES_DB"] = QA_NAME
     env["APP_ENV"] = "qa"
-    env["CORS_ORIGINS"] = "http://localhost:3001,http://127.0.0.1:3001"
+    env["CORS_ORIGINS"] = "http://localhost:3001,https://127.0.0.1:3001"
     env["API_BASE_URL"] = QA_API_URL
     env["QM_NEXT_DIST_DIR"] = ".next-qa"
     return env
@@ -102,17 +102,17 @@ def check_api() -> None:
             if response.status != 200:
                 raise RuntimeError(f"QA API health returned HTTP {response.status}")
     except (URLError, TimeoutError) as exc:
-        raise RuntimeError("QA API is not running at http://127.0.0.1:8001/health") from exc
+        raise RuntimeError("QA API is not running at https://127.0.0.1:8001/health") from exc
     print("PASS: isolated QA API responds on 127.0.0.1:8001.")
 
 
 def check_frontend() -> None:
     try:
-        with urlopen("http://127.0.0.1:3001/", timeout=8) as response:
+        with urlopen("https://127.0.0.1:3001/access", timeout=8) as response:
             if response.status != 200:
                 raise RuntimeError(f"QA frontend returned HTTP {response.status}")
     except (URLError, TimeoutError) as exc:
-        raise RuntimeError("QA frontend is not running at http://127.0.0.1:3001/") from exc
+        raise RuntimeError("QA frontend is not running at https://127.0.0.1:3001/") from exc
     print("PASS: isolated QA frontend responds on 127.0.0.1:3001.")
 
 
@@ -141,7 +141,7 @@ def main() -> None:
         check_database(env)
         subprocess.run(
             [sys.executable, "-m", "uvicorn", "app.main:app",
-             "--host", "127.0.0.1", "--port", "8001"],
+             "--host", "127.0.0.1", "--port", "8001", "--ssl-keyfile", env["QM_TLS_KEY"], "--ssl-certfile", env["QM_TLS_CERT"]],
             cwd=BACKEND, env=env, check=True,
         )
     elif args.action == "frontend":
@@ -150,7 +150,7 @@ def main() -> None:
         if npm is None:
             raise RuntimeError("npm is missing from PATH.")
         subprocess.run(
-            [npm, "run", "dev", "--", "--hostname", "127.0.0.1", "--port", "3001"],
+            [npm, "run", "dev", "--", "--hostname", "127.0.0.1", "--port", "3001", "--experimental-https", "--experimental-https-key", env["QM_TLS_KEY"], "--experimental-https-cert", env["QM_TLS_CERT"], "--experimental-https-ca", env["QM_TLS_CERT"]],
             cwd=FRONTEND, env=env, check=True,
         )
     elif args.action == "check":

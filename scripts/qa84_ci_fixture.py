@@ -8,6 +8,7 @@ from uuid import UUID, uuid4
 
 from sqlalchemy import create_engine, text
 
+from ci_identity import scope
 from qa_env import check_database, get_environment
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -27,6 +28,7 @@ def main() -> None:
         if sys.argv[1] == "seed":
             requirement_id = uuid4()
             with db.begin() as conn:
+                scope(conn)
                 conn.execute(
                     text(
                         "INSERT INTO requirements (id, title, description) "
@@ -51,6 +53,7 @@ def main() -> None:
                 return
             requirement_id = UUID(raw_id)
             with db.begin() as conn:
+                scope(conn)
                 conn.execute(
                     text("DELETE FROM requirements WHERE id = :id"),
                     {"id": requirement_id},

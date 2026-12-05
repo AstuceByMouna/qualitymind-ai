@@ -8,6 +8,7 @@ from uuid import uuid4
 
 from sqlalchemy import create_engine, text
 
+from ci_identity import scope
 from qa_env import check_database, get_environment
 
 
@@ -30,6 +31,7 @@ def main() -> None:
             rows.append({"id": uuid4(), "title": f"{prefix}-100%_special",
                          "description": "Literal LIKE symbols fixture"})
             with engine.begin() as db:
+                scope(db)
                 db.execute(text(
                     "INSERT INTO requirements (id, title, description) "
                     "VALUES (:id, :title, :description)"
@@ -49,6 +51,7 @@ def main() -> None:
                 raise RuntimeError("Refusing cleanup: invalid QA85 fixture prefix")
             # The prefix is generated randomly. Restrict deletion to matching titles.
             with engine.begin() as db:
+                scope(db)
                 deleted = db.execute(text(
                     "DELETE FROM requirements WHERE title LIKE :pattern"
                 ), {"pattern": prefix + "-%"}).rowcount

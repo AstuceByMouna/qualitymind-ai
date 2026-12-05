@@ -112,7 +112,7 @@ def test_missing_requirement_and_criterion_return_404(factory):
 
 
 def test_openapi_has_all_crud_paths():
-    paths = TestClient(app).get("/openapi.json").json()["paths"]
+    paths = app.openapi()["paths"]
     root = "/api/v1/requirements/{requirement_id}/acceptance-criteria"
     assert {"get", "post"}.issubset(paths[root])
     assert {"patch", "delete"}.issubset(paths[root + "/{criterion_id}"])

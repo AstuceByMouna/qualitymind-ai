@@ -7,7 +7,11 @@ export default defineConfig({
   ...devConfig,
   use: {
     ...devConfig.use,
-    baseURL: "http://127.0.0.1:3001",
+    storageState: process.env.QM_STATE,
+    trace: "off",
+    ignoreHTTPSErrors: true,
+    extraHTTPHeaders: {Origin:"https://127.0.0.1:3001","X-QM-Request":"1"},
+    baseURL: "https://127.0.0.1:3001",
   },
   webServer: [],
 });

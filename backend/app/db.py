@@ -5,7 +5,8 @@ import os
 from pathlib import Path
 
 from dotenv import load_dotenv
-from sqlalchemy import create_engine
+from fastapi import Request
+from sqlalchemy import create_engine, event, text
 from sqlalchemy.engine import URL, make_url
 from sqlalchemy.orm import sessionmaker
 
@@ -45,7 +46,7 @@ database_name = os.getenv("POSTGRES_DB")
 if database_name:
     database_url = database_url.set(database=database_name)
 
-engine = create_engine(database_url, pool_pre_ping=True)
+engine = create_engine(database_url, pool_pre_ping=True, hide_parameters=True)
 
 SessionLocal = sessionmaker(
     bind=engine,
@@ -53,6 +54,17 @@ SessionLocal = sessionmaker(
 )
 
 
-def get_db():
+def scope_session(db, user):
+    db.info["actor"] = str(user["account"])
+
+    @event.listens_for(db, "after_begin")
+    def scope(session, transaction, connection):
+        connection.exec_driver_sql("SET LOCAL ROLE qm_domain")
+        connection.execute(text("SELECT set_config('qm.project',:p,true), set_config('qm.actor',:a,true)"),
+                           {"p": str(user["project"]), "a": str(user["account"])})
+
+
+def get_db(request: Request):
     with SessionLocal() as db:
+        scope_session(db, request.state.user)
         yield db

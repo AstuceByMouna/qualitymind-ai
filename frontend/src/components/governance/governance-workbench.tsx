@@ -133,7 +133,7 @@ export function GovernanceWorkbench() {
     <div className="space-y-6" data-testid="governance-workbench">
       <div>
         <h2 className="text-2xl font-semibold">Release review</h2>
-        <p className="mt-2 text-sm text-slate-600">Record obligations and version-specific evidence. This prototype cannot authorize a GO; human approval and access controls are not implemented.</p>
+        <p className="mt-2 text-sm text-slate-600">Record obligations and version-specific evidence. This prototype cannot authorize a GO. Project access does not grant release approval.</p>
       </div>
       {error && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
       {notice && <p role="status" className="text-sm text-sky-800">{notice}</p>}

@@ -4,10 +4,10 @@ import { test, expect } from "@playwright/test";
 test("QA-101 displays latest requirement data and acceptance criteria in Edit", async ({
   page, request,
 }, testInfo) => {
-  test.skip(testInfo.project.use.baseURL !== "http://127.0.0.1:3001",
+  test.skip(testInfo.project.use.baseURL !== "https://127.0.0.1:3001",
     "Requires isolated QA frontend and database.");
 
-  const api = "http://127.0.0.1:8001/api/v1/requirements";
+  const api = "https://127.0.0.1:8001/api/v1/requirements";
   const unique = Math.random().toString(36).slice(2);
   const created = await request.post(api, {
     data: { title: "QA101 initial " + unique, description: "Original description " + unique },
