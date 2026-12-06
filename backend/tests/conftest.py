@@ -22,7 +22,8 @@ def pytest_collection_modifyitems(items):
 def business_session():
     import secrets
     from uuid import uuid4
-    from app.access import engine, sql, digest
+    from app.access import sql, digest
+    from app.db import engine
 
     p, u, token = uuid4(), uuid4(), secrets.token_urlsafe(32)
     with engine.begin() as c:
@@ -31,7 +32,7 @@ def business_session():
         sql(c, "INSERT INTO qm_projects VALUES(:p,:o)", p=p, o=uuid4())
         sql(
             c,
-            "INSERT INTO qm_accounts VALUES(:u,:e,'!')",
+            "INSERT INTO qm_accounts VALUES(:u,:e,'!',true)",
             u=u,
             e=u.hex + "@example.invalid",
         )
@@ -50,6 +51,10 @@ def business_session():
 def business_identity(request, monkeypatch):
     """Legacy business contracts use a synthetic Lead. Access tests own their identities."""
     suite = request.path.parent.name
+    if suite == "integration":
+        from app import access
+
+        monkeypatch.setattr(access, "engine", request.getfixturevalue("runtime_db"))
     if (
         suite not in ("api", "integration")
         or request.path.name == "test_project_access.py"
@@ -97,3 +102,14 @@ def business_identity(request, monkeypatch):
     yield
     if suite == "integration":
         event.remove(SessionLocal, "after_begin", seed)
+
+
+@pytest.fixture(scope="session")
+def runtime_db():
+    from app.qa_runtime import provision
+    from app.db import engine
+    from sqlalchemy import create_engine
+
+    runtime = create_engine(provision(engine), hide_parameters=True)
+    yield runtime
+    runtime.dispose()

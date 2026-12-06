@@ -140,11 +140,13 @@ def main() -> None:
     elif args.action == "api":
         check_database(env)
         subprocess.run(
-            [sys.executable, "-m", "uvicorn", "app.main:app",
+            [sys.executable, "-m", "app.qa_runtime", "app.main:app",
              "--host", "127.0.0.1", "--port", "8001", "--ssl-keyfile", env["QM_TLS_KEY"], "--ssl-certfile", env["QM_TLS_CERT"]],
             cwd=BACKEND, env=env, check=True,
         )
     elif args.action == "frontend":
+        env = {k:v for k,v in env.items() if "POSTGRES" not in k and k not in
+               ("DATABASE_URL", "QM_RUNTIME_PASSWORD", "PGPASSWORD")}
         check_api()
         npm = shutil.which("npm.cmd") or shutil.which("npm")
         if npm is None:

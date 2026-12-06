@@ -54,7 +54,7 @@ def main():
         )
         for stmt in (
             "INSERT INTO qm_projects VALUES(:p,:o)",
-            "INSERT INTO qm_accounts VALUES(:u,:e,'!')",
+            "INSERT INTO qm_accounts VALUES(:u,:e,'!',true)",
             "INSERT INTO qm_members VALUES(:p,:u,3,false)",
             "INSERT INTO qm_sessions VALUES(:t,:p,:u,now()+interval '1 hour',now())",
         ):

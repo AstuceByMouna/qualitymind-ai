@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field, SecretStr, field_validator
 from sqlalchemy import text
 
 from app.db import engine
+from app.runtime import verify
 
 router = APIRouter(prefix="/access")
 COOKIE = "__Host-qm"
@@ -48,6 +49,7 @@ def audit(c, project, actor, action, target):
 
 def throttle(email):
     with engine.begin() as c:
+        verify(c)
         sql(c, "DELETE FROM qm_limits WHERE expires<now()")
         for bucket, maximum in [("global", 200), (digest(email), 12)]:
             hits = sql(
@@ -67,6 +69,7 @@ def principal(c, request):
             c,
             """UPDATE qm_sessions s SET touched=clock_timestamp() FROM qm_members m
       WHERE s.token=:t AND s.expires>clock_timestamp() AND s.touched>clock_timestamp()-interval '30 minutes'
+      AND EXISTS (SELECT 1 FROM qm_accounts WHERE id=s.account AND operator_bound)
       AND s.account=m.account AND s.project=m.project RETURNING m.*""",
             t=token,
         )
@@ -80,6 +83,7 @@ def principal(c, request):
 
 def resolve(request):
     with engine.begin() as c:
+        verify(c)
         return principal(c, request)
 
 
@@ -142,7 +146,7 @@ def authenticate(c, data, create=False):
     if not account and create:
         return sql(
             c,
-            "INSERT INTO qm_accounts VALUES(:id,:e,:h) RETURNING id",
+            "INSERT INTO qm_accounts VALUES(:id,:e,:h,true) RETURNING id",
             id=uuid4(),
             e=data.email,
             h=HASH.hash(password),
@@ -151,19 +155,23 @@ def authenticate(c, data, create=False):
         HASH.verify(account.password if account else DUMMY, password)
     except VerificationError:
         deny()
-    if not account:
+    if not account or not account.operator_bound:
         deny()
     return account.id
 
 
 def lock(c, project):
-    sql(c, "SELECT id FROM qm_projects WHERE id=:p FOR UPDATE", p=project)
+    sql(
+        c,
+        "SELECT pg_advisory_xact_lock(hashtextextended(CAST(:p AS text), 1))",
+        p=project,
+    )
 
 
 def invite(c, project, issuer, data):
     if not (data.level or data.admin):
         deny(400)
-    token = secrets.token_urlsafe(32)
+    pending = "pending:" + str(uuid4())
     sql(
         c,
         "DELETE FROM qm_invites WHERE project=:p AND email=:e",
@@ -172,8 +180,8 @@ def invite(c, project, issuer, data):
     )
     sql(
         c,
-        """INSERT INTO qm_invites VALUES(:t,:p,:e,:l,:a,:i,now()+interval '24 hours')""",
-        t=digest(token),
+        """INSERT INTO qm_invites(token,project,email,level,admin,issuer,expires) VALUES(:t,:p,:e,:l,:a,:i,now()+interval '24 hours')""",
+        t=pending,
         p=project,
         e=data.email,
         l=data.level,
@@ -181,7 +189,7 @@ def invite(c, project, issuer, data):
         i=issuer,
     )
     audit(c, project, issuer, f"invite.{data.level}.{data.admin}", digest(data.email))
-    return {"token": token, "project": project}
+    return {"pending": True, "project": project}
 
 
 @router.post("/activate")
@@ -192,7 +200,7 @@ def activate(data: Activation):
         invitation = sql(
             c,
             """DELETE FROM qm_invites WHERE project=:p AND email=:e
-          AND token=:t AND expires>clock_timestamp() RETURNING *""",
+          AND delivered AND token=:t AND expires>clock_timestamp() RETURNING *""",
             p=data.project,
             e=data.email,
             t=digest(data.token.get_secret_value()),

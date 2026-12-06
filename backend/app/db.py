@@ -11,7 +11,8 @@ from sqlalchemy.engine import URL, make_url
 from sqlalchemy.orm import sessionmaker
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-load_dotenv(PROJECT_ROOT / ".env")
+if not os.getenv("DATABASE_URL"):
+    load_dotenv(PROJECT_ROOT / ".env")
 
 database_url_value = os.getenv("DATABASE_URL")
 
@@ -65,6 +66,7 @@ def scope_session(db, user):
 
 
 def get_db(request: Request):
-    with SessionLocal() as db:
+    from app import access
+    with SessionLocal(bind=access.engine) as db:
         scope_session(db, request.state.user)
         yield db

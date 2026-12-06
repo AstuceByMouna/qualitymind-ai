@@ -1,7 +1,7 @@
 """Local operator only. Deliver the single-use output privately."""
 
 import os
-import sys
+from app.qa_delivery import deliver, private_terminal, recipient
 from uuid import uuid4
 
 from app.access import Grant, engine, invite, sql
@@ -36,11 +36,11 @@ def bootstrap(email):
                 raise RuntimeError("Instance must be empty")
         p = uuid4()
         sql(c, "INSERT INTO qm_projects VALUES(:p,:o)", p=p, o=uuid4())
-        return invite(c, p, None, Grant(email=email, level=0, admin=True))
+        invite(c, p, None, Grant(email=email, level=0, admin=True))
+        return {"project": p, "token": deliver(c, p, email)}
 
 
 if __name__ == "__main__":
-    if not sys.stdout.isatty():
-        raise SystemExit("Private terminal required")
-    result = bootstrap(input("Synthetic administrator email: "))
+    private_terminal()
+    result = bootstrap(recipient())
     print(result["project"], result["token"])

@@ -25,7 +25,7 @@ export default function Access({user,members}:{user:(Grant & {project:string})|n
       const response = await fetch("/api/access?action="+action,{method:"POST",
         headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
       if (!response.ok) throw new Error();
-      if (action === "invite") setMessage("Deliver privately within 24 hours. Invitation code: "+(await response.json()).token);
+      if (action === "invite") setMessage("Invitation pending. A separate QA operator must confirm the recipient and deliver the code privately within 24 hours.");
       else if (action === "activate") {
         form.reset(); setActivate(false); setMessage("Invitation accepted. Sign in to your project.");
       } else location.replace(action === "login" ? "/" : "/access");

@@ -62,7 +62,7 @@ jobs:
       - name: Start FastAPI for Postman
         working-directory: backend
         run: |
-          python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 > /tmp/qualitymind-api.log 2>&1 &
+          python -m app.qa_runtime app.main:app --host 127.0.0.1 --port 8000 > /tmp/qualitymind-api.log 2>&1 &
           echo $! > /tmp/qualitymind-api.pid
 
       - name: Wait for API readiness
