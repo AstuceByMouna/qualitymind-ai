@@ -109,7 +109,7 @@ export default function Dashboard({project, level, effectiveLevel, members}: Pro
           <form method="post" onSubmit={submit}>
             <fieldset disabled={busy || !ready}>
               <label>Email<input ref={address} type="email" required value={email} onChange={e=>setEmail(e.target.value)} autoComplete="off"/></label>
-              <label>Business permission<select value={permission} onChange={e=>setPermission(Number(e.target.value))}>{roles.map((r,i)=><option key={r} value={i}>{r}</option>)}</select></label>
+              <label><span id="business-permission-label">Business permission</span><select aria-labelledby="business-permission-label" value={permission} onChange={e=>setPermission(Number(e.target.value))}>{roles.map((r,i)=><option key={r} value={i}>{r}</option>)}</select></label>
               <label className={styles.check}><input type="checkbox" checked={admin} onChange={e=>setAdmin(e.target.checked)}/> Administrator</label>
               <p className={styles.help}>{mode==="invite" ? "Choose a business permission, administrator access, or both." : "Updating access ends this member’s project sessions. Clearing both permissions removes access and cancels invitations."}</p>
               <button className={styles.primary} disabled={mode==="invite" && !permission && !admin}>{mode==="invite" ? "Issue or replace invitation" : "Update access"}</button>
