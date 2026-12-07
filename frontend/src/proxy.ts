@@ -15,7 +15,7 @@ export async function proxy(request: NextRequest) {
     const response = token && /^[\w-]{43}$/.test(token) ? await fetch(new URL("/access/me",base), {
       headers:{Cookie:"__Host-qm="+token}, cache:"no-store", redirect:"error"
     }) : null;
-    const level = response?.ok ? (await response.json()).level : 0;
+    const level = response?.ok ? (await response.json()).effective_level : 0;
     if (api && level === 1 && !["GET", "HEAD"].includes(request.method))
       return NextResponse.json({error:"Access denied"}, {status:403});
     if (!level) {

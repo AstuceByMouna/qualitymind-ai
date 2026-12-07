@@ -5,6 +5,7 @@ on:
   pull_request:
     branches:
       - main
+      - codex/QA-136-project-access
       - feature/QA-97-archive-restore
 
   push:
