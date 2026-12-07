@@ -43,4 +43,5 @@ def bootstrap(email):
 if __name__ == "__main__":
     private_terminal()
     result = bootstrap(recipient())
-    print(result["project"], result["token"])
+    print("Project ID:", result["project"])
+    print("Private invitation code:", result["token"])

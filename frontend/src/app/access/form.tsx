@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import {useState, useSyncExternalStore, type FormEvent} from "react";
+import {useEffect, useRef, useState, useSyncExternalStore, type FormEvent} from "react";
 
 type Grant = {level:number; admin:boolean};
 const roles = ["No business access","Reader","Contributor","QA Lead"];
@@ -9,6 +9,10 @@ const button = "rounded bg-sky-800 px-4 py-2 text-white";
 
 export default function Access({user,members}:{user:(Grant & {project:string})|null;members:(Grant & {email:string})[]}) {
   const [message,setMessage] = useState("");
+  const status = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (message) status.current?.focus();
+  }, [message]);
   const [activate,setActivate] = useState(false);
   const [pending,setBusy] = useState(false);
   const ready = useSyncExternalStore(() => () => {}, () => true, () => false);
@@ -25,7 +29,7 @@ export default function Access({user,members}:{user:(Grant & {project:string})|n
       const response = await fetch("/api/access?action="+action,{method:"POST",
         headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
       if (!response.ok) throw new Error();
-      if (action === "invite") setMessage("Invitation pending. A separate QA operator must confirm the recipient and deliver the code privately within 24 hours.");
+      if (action === "invite") setMessage(`Invitation pending for ${values.email}. A separate QA operator delivers the invitation code privately within 24 hours.`);
       else if (action === "activate") {
         form.reset(); setActivate(false); setMessage("Invitation accepted. Sign in to your project.");
       } else location.replace(action === "login" ? "/" : "/access");
@@ -35,6 +39,7 @@ export default function Access({user,members}:{user:(Grant & {project:string})|n
   const email = <label>Email<input disabled={!ready} className={field} name="email" type="email" autoComplete="username" required/></label>;
   return <main className="mx-auto my-10 w-full max-w-lg space-y-5 rounded border p-6">
     <h1 className="text-2xl font-semibold">Project access</h1>
+    <p ref={status} role="status" tabIndex={-1} className={message ? "rounded border border-sky-700 p-3" : "sr-only"}>{message}</p>
     {user ? <>
       <p>{user.project} · {roles[user.level]} {user.admin && "· Administrator"}</p>
       {!!user.level && <Link href="/" className="underline">Open workspace</Link>}
@@ -60,6 +65,6 @@ export default function Access({user,members}:{user:(Grant & {project:string})|n
       <button className={button} disabled={busy} value={activate?"activate":"login"}>{activate?"Accept invitation":"Sign in"}</button>
       <button type="button" disabled={busy} className="underline" onClick={()=>{setActivate(!activate);setMessage("")}}>{activate?"Back to sign in":"Use invitation"}</button>
     </form>}
-    <p role="status" className="break-all">{message}</p>
+
   </main>;
 }

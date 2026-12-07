@@ -59,4 +59,4 @@ if __name__ == "__main__":
         ):
             raise SystemExit("Unexpected operator")
         token = deliver(c, project, email)
-    print(token)
+    print("Private invitation code:", token)

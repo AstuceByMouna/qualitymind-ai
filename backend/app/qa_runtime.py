@@ -16,6 +16,7 @@ def provision(engine):
             c.execute(text("select current_database(),current_user")).one()
         )
         if (engine.url.port or 5432, *identity) not in (
+            (55138, "qualitymind_test", "qm136"),  # Separate technical test instance
             (55136, "qualitymind_test", "qm136"),
             (5432, "qualitymind_test", "qualitymind"),
             (5433, "qualitymind_qa", "qualitymind_qa"),
