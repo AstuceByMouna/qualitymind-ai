@@ -19,7 +19,7 @@ test("QA-87 CSV preview and confirm", async ({page}) => {
   await expect(page.getByRole("heading",{name:"Imported from UI"})).toBeVisible();
   const requirementId=page.url().split("/").pop();
   expect(requirementId).toMatch(/^[0-9a-f-]{36}$/);
-  const result=await page.request.get((process.env.API_BASE_URL??"http://127.0.0.1:8001")+
+  const result=await page.request.get((process.env.API_BASE_URL??"https://127.0.0.1:8001")+
     "/api/v1/requirements/"+requirementId);
   expect(result.ok()).toBeTruthy();
   const persisted=await result.json();

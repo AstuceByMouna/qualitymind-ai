@@ -125,6 +125,7 @@ def test_challenger_reference_decisions_and_append_only_history():
 
         history = client.get(challenges + "/" + challenge_id + "/history")
         assert history.status_code == 200
+        assert all(x["actor"] == client.get("/access/me").json()["account"] for x in history.json())
         assert [x["to_status"] for x in history.json()] == [
             "OPEN_UNQUALIFIED", "QUALIFIED", "RESOLVED",
         ]

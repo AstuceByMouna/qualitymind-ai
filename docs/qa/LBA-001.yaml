@@ -1,0 +1,15 @@
+schema_version: "1.0"
+spec_version: "0.1"
+project: synthetic-cards
+capability: {id: CAP-001, name: Card management, description: Virtual cards}
+business_function: {id: BF-001, capability_id: CAP-001, name: Issue card, component_ids: [CMP-001]}
+components:
+  - {id: CMP-001, type: service, depends_on: [CMP-002]}
+  - {id: CMP-002, type: registry, depends_on: []}
+process: {id: PROC-001, function_id: BF-001, version: "1", name: Open account}
+activities:
+  - {id: ACT-003, process_id: PROC-001, order: 1, name: Check existing card}
+business_rules:
+  - {id: BR-003, activity_ids: [ACT-003], requirement_ids: [REQ-003], description: Repeated requests must not issue another card}
+test_links:
+  - {rule_id: BR-003, test_case_id: TC-003}

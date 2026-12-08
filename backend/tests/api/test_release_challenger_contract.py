@@ -8,7 +8,7 @@ BASE = "/api/v1/releases/00000000-0000-4000-8000-000000000001/challenges"
 
 
 def test_contract_exposes_only_challenger_and_never_approves():
-    paths = client.get("/openapi.json").json()["paths"]
+    paths = app.openapi()["paths"]
     assert BASE.replace("00000000-0000-4000-8000-000000000001", "{release_id}") in paths
     assert BASE.replace("00000000-0000-4000-8000-000000000001", "{release_id}") + "/assessment" in paths
     assert not any("/approve" in path for path in paths)

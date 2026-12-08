@@ -1,3 +1,4 @@
+import { backend as fetch } from "@/lib/backend";
 
 export interface Requirement {
   id: string;

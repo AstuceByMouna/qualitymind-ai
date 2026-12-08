@@ -4,7 +4,7 @@ import { RequirementsWorkbenchPage } from "../pages/requirements-workbench.page"
 const prefix = process.env.QA85_FIXTURE_PREFIX;
 
 test.beforeEach(async ({ page }, testInfo) => {
-  test.skip(!prefix || testInfo.project.use.baseURL !== "http://127.0.0.1:3001",
+  test.skip(!prefix || testInfo.project.use.baseURL !== "https://127.0.0.1:3001",
     "Requires isolated QA services and QA85 fixture.");
   await new RequirementsWorkbenchPage(page).goto();
 });

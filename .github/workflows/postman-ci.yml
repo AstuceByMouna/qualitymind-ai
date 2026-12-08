@@ -56,10 +56,13 @@ jobs:
         working-directory: backend
         run: python -m alembic upgrade head
 
+      - name: Create isolated business identity
+        run: PYTHONPATH=backend python scripts/ci_identity.py postman
+
       - name: Start FastAPI for Postman
         working-directory: backend
         run: |
-          python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 > /tmp/qualitymind-api.log 2>&1 &
+          python -m app.qa_runtime app.main:app --host 127.0.0.1 --port 8000 > /tmp/qualitymind-api.log 2>&1 &
           echo $! > /tmp/qualitymind-api.pid
 
       - name: Wait for API readiness
@@ -75,9 +78,7 @@ jobs:
           exit 1
 
       - name: Run versioned Postman collection
-        uses: postmanlabs/postman-cli-action@v1
-        with:
-          command: 'collection run ./postman/qualitymind-requirements.postman_collection.json --env-var base_url=http://127.0.0.1:8000'
+        run: npx --yes newman@6.2.1 run "$QM_STATE" --env-var base_url=http://127.0.0.1:8000
 
       - name: Show API logs on failure
         if: failure()
