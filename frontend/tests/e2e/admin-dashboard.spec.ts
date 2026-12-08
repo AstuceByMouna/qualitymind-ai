@@ -10,6 +10,7 @@ test("QA-166 project administrator can inspect members, invite, and update assig
     const page = await context.newPage();
     await page.goto("/access");
     await expect(page.getByRole("link", {name:"Open workspace"})).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     const admin = page.getByRole("row", {name:/dashboard-admin@example.invalid/});
     await expect(admin).toContainText("None assigned");
     await expect(admin).toContainText("Reader");

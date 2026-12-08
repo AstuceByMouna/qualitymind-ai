@@ -14,7 +14,7 @@
 .roles ul{display:grid;gap:3px;margin-top:8px}.roles li{display:grid;grid-template-columns:9em 1fr 2ch;gap:7px;align-items:center;font-size:.78rem}.roles b{text-align:right}
 .track{background:#eaf0ec;height:7px;border-radius:3px;overflow:hidden}.track i{display:block;height:100%}
 .columns{grid-template-columns:minmax(0,1.8fr) minmax(260px,1fr);align-items:start}
-.panel h2{font-size:1.25rem;font-weight:630;letter-spacing:-.025em;margin-bottom:16px}
+.panel{min-width:0}.panel h2{font-size:1.25rem;font-weight:630;letter-spacing:-.025em;margin-bottom:16px}
 .scroll{overflow:auto}.panel table{width:100%;font-size:.85rem;border-collapse:collapse}.panel th,.panel td{text-align:left;padding:12px 8px;border-bottom:1px solid #dde6e1}.panel thead th{background:#f3f6f4;color:#445f56;font-size:.76rem}.panel tbody th{font-weight:500;overflow-wrap:anywhere}.role{white-space:nowrap;color:#285f53;background:#e8f3ee;border-radius:5px;padding:4px 7px}.link{color:#176450;text-decoration:underline}
 .switches{background:#edf2ef;padding:4px;border-radius:9px;margin-bottom:17px}.switches button{flex:1;border-radius:6px;padding:6px}.switches button[aria-pressed=true]{background:#fff;color:#174e41;font-weight:650;box-shadow:0 1px 4px #163b2f24}
 .panel fieldset{display:grid;gap:14px;min-width:0}.panel label{display:grid;gap:4px;font-size:.88rem;font-weight:550}
@@ -22,5 +22,5 @@
 .panel label.check{display:flex;align-items:center;gap:8px}.panel input[type=checkbox]{accent-color:#185e50}
 .primary{background:#175e50;color:white;border-radius:7px;font-weight:600;padding:10px}
 .page button:disabled{opacity:.55}.page :focus-visible{outline:3px solid #18836e;outline-offset:3px}.success,.error{border-left:4px solid #24735d;background:#e0f1e8;padding:13px;margin-bottom:16px}.error{border-color:#913f32;background:#fcece6}
-@media(max-width:850px){.columns{grid-template-columns:1fr}.summary{grid-template-columns:1fr 1fr}.roles{grid-column:1/-1}}
+@media(max-width:850px){.columns{grid-template-columns:minmax(0,1fr)}.summary{grid-template-columns:1fr 1fr}.roles{grid-column:1/-1}}
 @media(max-width:540px){.wrap{padding-top:22px}.header{align-items:flex-start;flex-direction:column;gap:10px}.summary,.columns{gap:9px}.stat,.roles,.panel{padding:15px}.panel table{min-width:410px}.stat strong{font-size:1.65rem}}
