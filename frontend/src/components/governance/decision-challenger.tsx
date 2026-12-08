@@ -52,7 +52,7 @@ export function DecisionChallenger({
   const [obligationId, setObligationId] = useState("");
   const [source, setSource] = useState("Manual UAT");
   const [owner, setOwner] = useState("QA reviewer (unverified)");
-  const [actor, setActor] = useState("QA reviewer (unverified)");
+  const actor = "Signed-in reviewer";
   const [reason, setReason] = useState("");
   const [severity, setSeverity] = useState<Severity>("HIGH");
   const [plausibleHarm, setPlausibleHarm] = useState("");
@@ -274,8 +274,8 @@ export function DecisionChallenger({
               <textarea maxLength={500} rows={2} placeholder="Example: a dated QA replay showing completed checkout" value={requiredEvidence} onChange={(e) => setRequiredEvidence(e.target.value)}
                 className="mt-1 w-full rounded-md border border-slate-300 p-2" />
             </label>
-            <label className="block text-sm font-medium">Reviewer (not authenticated)
-              <input required maxLength={120} value={actor} onChange={(e) => setActor(e.target.value)} className="mt-1 w-full rounded-md border border-slate-300 p-2" />
+            <label className="block text-sm font-medium">Reviewer (recorded by server)
+              <input required maxLength={120} value={actor} readOnly className="mt-1 w-full rounded-md border border-slate-300 p-2" />
             </label>
             <label className="block text-sm font-medium">Decision justification
               <textarea required maxLength={500} rows={2} placeholder="Explain the decision using the evidence available" value={justification} onChange={(e) => setJustification(e.target.value)}

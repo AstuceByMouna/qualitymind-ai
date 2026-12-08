@@ -93,7 +93,7 @@ def test_get_requirement_invalid_uuid():
 
 
 def test_openapi_contract():
-    schema = TestClient(app).get("/openapi.json").json()
+    schema = app.openapi()
     post = schema["paths"][BASE_URL]["post"]
     get_detail = schema["paths"][f"{BASE_URL}/{{requirement_id}}"]["get"]
     assert "RequirementRead" in str(post["responses"]["201"])

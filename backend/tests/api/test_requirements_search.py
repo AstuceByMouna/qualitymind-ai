@@ -57,7 +57,7 @@ def test_query_is_bounded_by_api_contract():
 
 
 def test_search_openapi_contract():
-    api = TestClient(app).get("/openapi.json").json()
+    api = app.openapi()
     parameters = api["paths"][BASE]["get"]["parameters"]
     query = next(item for item in parameters if item["name"] == "q")
     assert query["in"] == "query"

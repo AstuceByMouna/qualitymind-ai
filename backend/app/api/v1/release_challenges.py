@@ -57,7 +57,7 @@ def create_challenge(release_id: UUID, data: ChallengeCreate, db: Session = Depe
         db.flush()
         db.add(ReleaseChallengeEvent(
             challenge_id=item.id, from_status=None, to_status="OPEN_UNQUALIFIED",
-            actor=data.owner, justification="Created by source: " + data.source,
+            actor=db.info["actor"], justification="Created by source: " + data.source,
         ))
         db.commit()
     except IntegrityError as exc:
@@ -163,7 +163,7 @@ def transition_challenge(
     item.status = data.to_status
     db.add(ReleaseChallengeEvent(
         challenge_id=item.id, from_status=previous, to_status=data.to_status,
-        actor=data.actor, justification=data.justification,
+        actor=db.info["actor"], justification=data.justification,
     ))
     db.commit()
     db.refresh(item)
