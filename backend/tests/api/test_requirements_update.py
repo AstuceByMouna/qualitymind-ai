@@ -98,7 +98,7 @@ def test_patch_boundaries_accepted(database):
 
 
 def test_patch_openapi_contract():
-    patch = TestClient(app).get("/openapi.json").json()["paths"][
+    patch = app.openapi()["paths"][
         "/api/v1/requirements/{requirement_id}"
     ]["patch"]
     assert "200" in patch["responses"]

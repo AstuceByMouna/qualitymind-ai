@@ -1,3 +1,4 @@
+import { backend as fetch } from "@/lib/backend";
 import { NextResponse } from "next/server";
 const BASE = process.env.API_BASE_URL ?? "http://127.0.0.1:8000";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;

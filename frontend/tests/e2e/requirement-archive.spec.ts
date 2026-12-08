@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 test("QA-97 archive and restore with explicit confirmation", async ({page,request}) => {
-  const api = process.env.API_BASE_URL ?? "http://127.0.0.1:8001";
+  const api = process.env.API_BASE_URL ?? "https://127.0.0.1:8001";
   const res = await request.post(api + "/api/v1/requirements", {
     data:{title:"QA-97 E2E archive",description:"No destructive deletion"}
   });

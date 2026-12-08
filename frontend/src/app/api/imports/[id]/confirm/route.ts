@@ -1,3 +1,4 @@
+import { backend as fetch } from "@/lib/backend";
 import { NextResponse } from "next/server";
 const BASE=process.env.API_BASE_URL??"http://127.0.0.1:8000";
 type Context={params:Promise<{id:string}>};
