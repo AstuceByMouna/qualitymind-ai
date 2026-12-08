@@ -1,13 +1,14 @@
 "use client";
+import Dashboard, {type Member} from "./dashboard";
 import Link from "next/link";
 import {useEffect, useRef, useState, useSyncExternalStore, type FormEvent} from "react";
 
-type Grant = {level:number; admin:boolean};
+type Grant = {level:number; effective_level:number; admin:boolean};
 const roles = ["No business access","Reader","Contributor","QA Lead"];
 const field = "block w-full rounded border p-2";
 const button = "rounded bg-sky-800 px-4 py-2 text-white";
 
-export default function Access({user,members}:{user:(Grant & {project:string})|null;members:(Grant & {email:string})[]}) {
+export default function Access({user,members}:{user:(Grant & {project:string})|null;members:Member[] | null}) {
   const [message,setMessage] = useState("");
   const status = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
@@ -29,14 +30,14 @@ export default function Access({user,members}:{user:(Grant & {project:string})|n
       const response = await fetch("/api/access?action="+action,{method:"POST",
         headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
       if (!response.ok) throw new Error();
-      if (action === "invite") setMessage(`Invitation pending for ${values.email}. A separate QA operator delivers the invitation code privately within 24 hours.`);
-      else if (action === "activate") {
+      if (action === "activate") {
         form.reset(); setActivate(false); setMessage("Invitation accepted. Sign in to your project.");
       } else location.replace(action === "login" ? "/" : "/access");
     } catch { setMessage("Request denied or unavailable. Check your details and try again later."); }
     finally {setBusy(false);}
   }
   const email = <label>Email<input disabled={!ready} className={field} name="email" type="email" autoComplete="username" required/></label>;
+  if (user?.admin) return <Dashboard project={user.project} level={user.level} effectiveLevel={user.effective_level} members={members}/>;
   return <main className="mx-auto my-10 w-full max-w-lg space-y-5 rounded border p-6">
     <h1 className="text-2xl font-semibold">Project access</h1>
     <p ref={status} role="status" tabIndex={-1} className={message ? "rounded border border-sky-700 p-3" : "sr-only"}>{message}</p>
@@ -44,18 +45,6 @@ export default function Access({user,members}:{user:(Grant & {project:string})|n
       <p>{user.project} · {roles[user.level]} {user.admin && "· Administrator"}</p>
       {!!user.level && <Link href="/" className="underline">Open workspace</Link>}
       <form method="post" onSubmit={submit}><button disabled={busy} className={button} value="logout">Sign out</button></form>
-      {user.admin && <>
-        <h2>Project members</h2>
-        <ul>{members.map(m=><li key={m.email}>{m.email} · {roles[m.level]} {m.admin && "· Administrator"}</li>)}</ul>
-        <form method="post" onSubmit={submit} className="grid gap-4">
-          {email}
-          <label>Business permission<select className={field} name="level">{roles.map((r,i)=><option key={i} value={i}>{r}</option>)}</select></label>
-          <label><input disabled={!ready} type="checkbox" name="admin"/> Administrator</label>
-          <button className={button} disabled={busy} value="invite">Issue or replace invitation</button>
-          <p>Updating access ends existing project sessions. Clearing both permissions removes access and cancels invitations.</p>
-          <button disabled={busy} className={button} value="grant">Update access</button>
-        </form>
-      </>}
     </> : <form method="post" className="grid gap-4" onSubmit={submit}>
       <label>Project ID<input disabled={!ready} className={field} required name="project"/></label>
       {email}

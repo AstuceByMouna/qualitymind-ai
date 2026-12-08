@@ -87,6 +87,11 @@ def resolve(request):
         return principal(c, request)
 
 
+def effective_level(member):
+    """QA-166: administration supplies Reader within the active membership."""
+    return max(member["level"], 1 if member["admin"] else 0)
+
+
 def authorize(request: Request):
     key = request.method + " " + request.scope["route"].path
     if key == "GET /health":
@@ -110,7 +115,7 @@ def authorize(request: Request):
         and user["admin"]
     ):
         return
-    if key not in POLICY or user["level"] < POLICY[key]:
+    if key not in POLICY or effective_level(user) < POLICY[key]:
         deny(403)
 
 
@@ -270,14 +275,15 @@ def logout(request: Request, response: Response):
 
 @router.get("/me")
 def me(request: Request):
-    return request.state.user
+    user = request.state.user
+    return {**user, "effective_level": effective_level(user)}
 
 
 @router.get("/members")
 def members(request: Request):
     with engine.begin() as c:
         return [
-            dict(r)
+            {**r, "effective_level": effective_level(r)}
             for r in sql(
                 c,
                 """SELECT email,level,admin FROM qm_members

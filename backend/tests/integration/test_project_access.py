@@ -73,7 +73,7 @@ def test_access(monkeypatch):
     )
     assert other.post("/access/login", json=credentials).status_code == 200
     assert other.get("/access/members").status_code == 200
-    assert other.get("/api/v1/requirements").status_code == 403
+    assert other.get("/api/v1/requirements").status_code == 200
     waiting = dict(email=uuid4().hex + "@example.invalid", level=1, admin=False)
     assert other.post("/access/invite", json=waiting).json()["pending"]
     with engine.begin() as c:
@@ -83,6 +83,8 @@ def test_access(monkeypatch):
         == 200
     )
     assert other.get("/access/me").status_code == 401
+    assert other.get("/api/v1/requirements").status_code == 401
+    assert other.post("/access/login", json=credentials).status_code == 401
     assert (
         client()
         .post(
@@ -95,7 +97,9 @@ def test_access(monkeypatch):
     lead, _ = join(p, 3)
     path = "/api/v1/requirements"
     assert client().get(path).status_code == 401
-    assert admin.get(path).status_code == 403
+    assert admin.get(path).status_code == 200
+    assert admin.get("/access/me").json()["level"] == 0
+    assert admin.get("/access/me").json()["effective_level"] == 1
     assert reader.post(path, json={}).status_code == 403
     assert lead.get("/access/members").status_code == 403
     assert (
@@ -114,8 +118,37 @@ def test_access(monkeypatch):
     assert result.status_code == 201
     detail = path + "/" + result.json()["id"]
     assert reader.get(detail).status_code == 200
+    assert admin.get(detail).json()["id"] == result.json()["id"]
+    assert result.json()["id"] in [
+        item["id"] for item in admin.get(path).json()["items"]
+    ]
+    releases = "/api/v1/releases"
+    release = writer.post(releases, json={"name": "Synthetic review", "version": "1.0"})
+    assert release.status_code == 201
+    release_id = release.json()["id"]
+    readiness = f"{releases}/{release_id}/readiness"
+    assert release_id in [item["id"] for item in admin.get(releases).json()]
+    assert admin.get(readiness).status_code == 200
+
+    # A new session after revocation keeps the independently assigned Contributor role.
+    combined, combined_credentials = join(p, 2, True)
+    assert combined.get("/access/me").json()["effective_level"] == 2
+    assert (
+        admin.post(
+            "/access/grant",
+            json=dict(email=combined_credentials["email"], level=2, admin=False),
+        ).status_code
+        == 200
+    )
+    assert combined.get(detail).status_code == 401
+    assert combined.post("/access/login", json=combined_credentials).status_code == 200
+    assert combined.get(detail).status_code == 200
+    assert combined.get("/access/members").status_code == 403
+    assert combined.get("/access/me").json()["effective_level"] == 2
     for foreign in (q, r):
-        outsider, _ = join(foreign, 3)
+        outsider, _ = join(foreign, 0, True)
+        assert outsider.get(releases).json() == []
+        assert outsider.get(readiness).status_code == 404
         assert outsider.get(detail).status_code == 404
         assert outsider.get(path).json()["items"] == []
     transition = f"/api/v1/releases/{uuid4()}/challenges/{uuid4()}/transitions"
@@ -127,8 +160,8 @@ def test_access(monkeypatch):
     for key, minimum in POLICY.items():
         method, template = key.split()
         url = re.sub(r"{[^}]+}", str(uuid4()), template)
-        assert admin.request(method, url).status_code == 403, key
         if minimum > 1:
+            assert admin.request(method, url).status_code == 403, key
             assert reader.request(method, url).status_code == 403, key
     with engine.begin() as c:
         legacy = uuid4()
