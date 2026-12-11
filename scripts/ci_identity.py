@@ -59,6 +59,24 @@ def main():
             "INSERT INTO qm_sessions VALUES(:t,:p,:u,now()+interval '1 hour',now())",
         ):
             c.execute(text(stmt), params)
+        if not postman:
+            admin_token = secrets.token_urlsafe(32)
+            print("::add-mask::" + admin_token)
+            dashboard = dict(
+                p=uuid4(),
+                o=uuid4(),
+                u=uuid4(),
+                member=uuid4(),
+                t=hashlib.sha256(admin_token.encode()).hexdigest(),
+            )
+            for statement in (
+                "INSERT INTO qm_projects VALUES(:p,:o)",
+                "INSERT INTO qm_accounts VALUES(:u,'dashboard-admin@example.invalid','!',true)",
+                "INSERT INTO qm_accounts VALUES(:member,'dashboard-reader@example.invalid','!',true)",
+                "INSERT INTO qm_members VALUES(:p,:u,0,true),(:p,:member,1,false)",
+                "INSERT INTO qm_sessions VALUES(:t,:p,:u,now()+interval '1 hour',now())",
+            ):
+                c.execute(text(statement), dashboard)
     origin = "https://127.0.0.1:3001"
     os.umask(0o077)
     state = Path(os.environ["RUNNER_TEMP"]) / "qm-state.json"
@@ -102,7 +120,13 @@ def main():
                 )
             )
         )
+        admin_state = state.with_name("qm-dashboard.json")
+        contents = json.loads(state.read_text())
+        contents["cookies"][0]["value"] = admin_token
+        admin_state.write_text(json.dumps(contents))
     with open(os.environ["GITHUB_ENV"], "a") as f:
+        if not postman:
+            print(f"QM_DASHBOARD_STATE={admin_state}", file=f)
         print(
             f"QM_STATE={state}\nQM_PROJECT={p}\nQM_ACTOR={u}\nQM_ORIGIN={origin}",
             file=f,
