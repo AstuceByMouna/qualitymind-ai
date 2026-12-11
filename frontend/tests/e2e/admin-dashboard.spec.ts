@@ -14,9 +14,11 @@ test("QA-166 project administrator can inspect members, invite, and update assig
     const admins = page.locator("section").filter({has:page.getByRole("heading",{name:"Administrators",exact:true})});
     await expect(members.locator("strong")).toHaveText("2");
     await expect(admins.locator("strong")).toHaveText("1");
+    const signOut = page.getByRole("button",{name:"Sign out"});
+    await expect(signOut).toBeEnabled();
     await page.getByRole("link",{name:"Open workspace"}).focus();
     await page.keyboard.press("Tab");
-    await expect(page.getByRole("button",{name:"Sign out"})).toBeFocused();
+    await expect(signOut).toBeFocused();
     await page.setViewportSize({width:390,height:844});
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     const admin = page.getByRole("row", {name:/dashboard-admin@example.invalid/});
