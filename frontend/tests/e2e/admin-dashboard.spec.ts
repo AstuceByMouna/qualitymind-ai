@@ -4,12 +4,20 @@ test("QA-166 project administrator can inspect members, invite, and update assig
   const state = process.env.QM_DASHBOARD_STATE;
   test.skip(!state, "Requires a dedicated synthetic administrator project.");
   const context = await browser.newContext({
-    baseURL, storageState:state, ignoreHTTPSErrors:true, viewport:{width:390,height:844}
+    baseURL, storageState:state, ignoreHTTPSErrors:true, viewport:{width:1280,height:800}
   });
   try {
     const page = await context.newPage();
     await page.goto("/access");
     await expect(page.getByRole("link", {name:"Open workspace"})).toBeVisible();
+    const members = page.locator("section").filter({has:page.getByRole("heading",{name:"Project members",exact:true})});
+    const admins = page.locator("section").filter({has:page.getByRole("heading",{name:"Administrators",exact:true})});
+    await expect(members.locator("strong")).toHaveText("2");
+    await expect(admins.locator("strong")).toHaveText("1");
+    await page.getByRole("link",{name:"Open workspace"}).focus();
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("button",{name:"Sign out"})).toBeFocused();
+    await page.setViewportSize({width:390,height:844});
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     const admin = page.getByRole("row", {name:/dashboard-admin@example.invalid/});
     await expect(admin).toContainText("None assigned");

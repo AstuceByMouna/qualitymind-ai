@@ -2,6 +2,8 @@
 
 [PR Login nº 71](https://github.com/AstuceByMouna/qualitymind-ai/pull/71) · Référence de conception 8e908ec12ff33912fd58d4d66473c4869edd8bfe. Aucun SHA testé. Conformité à confirmer.
 
+> Sprint 14 / QA-166 supersedes the administrator read expectation in this historical plan. An administrator has effective Reader access within the administered project. ROLE-09 still applies to business mutations. Use the [QA-166 acceptance procedure](QA-166-admin-dashboard-uat.md) for the current candidate.
+
 ## Permissions attendues
 
 | Action | Reader | Contributor | QA Lead | Administrator |
