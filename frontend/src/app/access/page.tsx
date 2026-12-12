@@ -9,6 +9,6 @@ export default function Page() {
 async function Account() {
   const response = await backend("/access/me");
   const user = response.ok ? await response.json() : null;
-  const members = user?.admin ? await backend("/access/members") : null;
-  return <Access user={user} members={members?.ok ? await members.json() : []}/>;
+  const members = user?.admin ? await backend("/access/members").catch(() => null) : null;
+  return <Access user={user} members={members?.ok ? await members.json() : null}/>;
 }
