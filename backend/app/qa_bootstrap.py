@@ -20,24 +20,28 @@ def bootstrap(email):
             "qm136",
         ):
             raise RuntimeError("Unexpected database")
-        sql(c, "LOCK TABLE qm_projects IN EXCLUSIVE MODE")
-        from sqlalchemy import inspect
+        return _initialize_empty_project(c, email)
 
-        for table in inspect(c).get_table_names():
-            if (
-                table != "alembic_version"
-                and sql(
-                    c,
-                    "SELECT 1 FROM "
-                    + c.dialect.identifier_preparer.quote(table)
-                    + " LIMIT 1",
-                ).first()
-            ):
-                raise RuntimeError("Instance must be empty")
-        p = uuid4()
-        sql(c, "INSERT INTO qm_projects VALUES(:p,:o)", p=p, o=uuid4())
-        invite(c, p, None, Grant(email=email, level=0, admin=True))
-        return {"project": p, "token": deliver(c, p, email)}
+
+def _initialize_empty_project(c, email):
+    sql(c, "LOCK TABLE qm_projects IN EXCLUSIVE MODE")
+    from sqlalchemy import inspect
+
+    for table in inspect(c).get_table_names():
+        if (
+            table != "alembic_version"
+            and sql(
+                c,
+                "SELECT 1 FROM "
+                + c.dialect.identifier_preparer.quote(table)
+                + " LIMIT 1",
+            ).first()
+        ):
+            raise RuntimeError("Instance must be empty")
+    p = uuid4()
+    sql(c, "INSERT INTO qm_projects VALUES(:p,:o)", p=p, o=uuid4())
+    invite(c, p, None, Grant(email=email, level=0, admin=True))
+    return {"project": p, "token": deliver(c, p, email)}
 
 
 if __name__ == "__main__":
