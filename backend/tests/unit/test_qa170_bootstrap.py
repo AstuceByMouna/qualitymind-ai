@@ -5,12 +5,32 @@ from unittest.mock import MagicMock, patch
 import pytest
 from sqlalchemy.engine import make_url
 
-from app import qa_bootstrap
-from scripts import qa170_bootstrap as rc
 
 
 BASE = "postgresql+psycopg://postgres@127.0.0.1:55138/qualitymind_test"
-EXPECTED = ("qualitymind_test", "postgres", "postgres", "public",
+@pytest.fixture
+def operator_modules(monkeypatch):
+    # The unit-only CI job intentionally has no database configuration.
+    import os
+    if not os.environ.get("DATABASE_URL") and not os.environ.get("POSTGRES_PASSWORD"):
+        monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://qm_runtime@127.0.0.1:1/qualitymind_test")
+    from app import qa_bootstrap
+    from scripts import qa170_bootstrap
+    return qa_bootstrap, qa170_bootstrap
+
+
+@pytest.fixture
+def rc(operator_modules):
+    return operator_modules[1]
+
+
+@pytest.fixture
+def qa_bootstrap(operator_modules):
+    return operator_modules[0]
+
+
+def expected_identity(rc):
+    return ("qualitymind_test", "postgres", "postgres", "public",
             "127.0.0.1", 55138, rc.CLUSTER_FINGERPRINT)
 
 
@@ -19,13 +39,13 @@ EXPECTED = ("qualitymind_test", "postgres", "postgres", "public",
     BASE.replace("qualitymind_test", "other"), BASE.replace("postgres@", "qm_runtime@"),
     BASE + "?host=elsewhere", BASE.replace("+psycopg", "+psycopg2"),
 ])
-def test_bad_urls(monkeypatch, url):
+def test_bad_urls(rc, monkeypatch, url):
     monkeypatch.setenv("APP_ENV", "qa")
     with pytest.raises(RuntimeError):
         rc.check_url(make_url(url))
 
 
-def test_environment(monkeypatch):
+def test_environment(rc, monkeypatch):
     monkeypatch.setenv("APP_ENV", "qa")
     rc.check_url(make_url(BASE))
     monkeypatch.setenv("APP_ENV", "development")
@@ -34,8 +54,8 @@ def test_environment(monkeypatch):
 
 
 @pytest.mark.parametrize("index", range(7))
-def test_server_identity(index):
-    wrong = list(EXPECTED)
+def test_server_identity(rc, index):
+    wrong = list(expected_identity(rc))
     wrong[index] = "unexpected"
     with patch.object(rc, "sql") as query:
         query.return_value.one.return_value = wrong
@@ -48,9 +68,9 @@ def test_server_identity(index):
     (["changed"], -1, False), ([], -1, False), (["f136a0000002"], 0, False),
     (["f136a0000002"], 1, False), (["f136a0000002"], -1, True),
 ])
-def test_revision_and_deadline(revisions, seconds, allowed):
+def test_revision_and_deadline(rc, revisions, seconds, allowed):
     with patch.object(rc, "sql") as query:
-        query.return_value.one.return_value = EXPECTED
+        query.return_value.one.return_value = expected_identity(rc)
         query.return_value.scalars.return_value.all.return_value = revisions
         query.return_value.scalar_one.return_value = rc.CUTOFF + timedelta(seconds=seconds)
         if allowed:
@@ -60,7 +80,7 @@ def test_revision_and_deadline(revisions, seconds, allowed):
                 rc.check_server(object())
 
 
-def test_rc_url_still_rejected_by_legacy_cli(monkeypatch):
+def test_rc_url_still_rejected_by_legacy_cli(qa_bootstrap, monkeypatch):
     monkeypatch.setenv("APP_ENV", "qa")
     with patch.object(qa_bootstrap, "engine") as engine:
         engine.url = make_url(BASE)
@@ -69,7 +89,7 @@ def test_rc_url_still_rejected_by_legacy_cli(monkeypatch):
         engine.begin.assert_not_called()
 
 
-def test_nonempty_unrelated_table_prevents_first_project():
+def test_nonempty_unrelated_table_prevents_first_project(qa_bootstrap):
     connection = MagicMock()
     connection.dialect.identifier_preparer.quote.side_effect = lambda table: table
     with patch("sqlalchemy.inspect") as inspector, patch.object(qa_bootstrap, "sql") as query:
@@ -82,7 +102,7 @@ def test_nonempty_unrelated_table_prevents_first_project():
         ]
 
 
-def test_no_terminal_never_opens_database(monkeypatch):
+def test_no_terminal_never_opens_database(rc, monkeypatch):
     monkeypatch.setattr("sys.stdin.isatty", lambda: False)
     with patch.object(rc, "engine") as engine, pytest.raises(SystemExit):
         rc.main()
@@ -90,7 +110,7 @@ def test_no_terminal_never_opens_database(monkeypatch):
 
 
 @pytest.mark.parametrize("failure", ["wrong-target", "populated", "deadline", "commit"])
-def test_no_output_on_failure(monkeypatch, capsys, failure):
+def test_no_output_on_failure(rc, monkeypatch, capsys, failure):
     monkeypatch.setenv("APP_ENV", "qa")
     with (
         patch.object(rc, "engine") as engine, patch.object(rc, "private_terminal"),
@@ -116,7 +136,7 @@ def test_no_output_on_failure(monkeypatch, capsys, failure):
     assert capsys.readouterr().out == ""
 
 
-def test_no_prompt_after_local_deadline(monkeypatch):
+def test_no_prompt_after_local_deadline(rc, monkeypatch):
     monkeypatch.setenv("APP_ENV", "qa")
     with (patch.object(rc, "engine") as engine, patch.object(rc, "private_terminal"),
           patch.object(rc, "recipient") as recipient, patch.object(rc, "datetime") as clock):

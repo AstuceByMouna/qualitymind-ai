@@ -7,11 +7,31 @@ use the reviewed code.
 
 ## Decision required
 
-The supervisor must review use of the existing QA migration identity for this
-one operation and its private credential handoff. The operator must have
-independently confirmed the intended synthetic recipient. The ordinary web
-identity `qm_runtime` remains restricted. No private administrator credential
-handoff was verified during technical testing. A missing handoff blocks execution.
+Live provisioning is on hold. The proposed CLI currently expects the migration
+identity. Do not ask the owner to retrieve or share its credential. The
+ordinary web identity `qm_runtime` remains restricted. No authorized private
+operator credential or independently verified delivery channel was established
+for this instance. A secure browser and Docker access do not establish either.
+
+The supervisor must decide whether to design a single-use bootstrap capability
+for a dedicated QA operator with independently verified private delivery.
+That would require a separate implementation and review. This draft does not
+provide that capability or authorize the migration identity for live use.
+
+| Operation in the accepted workflow | Capability that needs review |
+| --- | --- |
+| Check target and emptiness | Verify database identity and migration revision. See whether any public application table contains a row, including rows hidden by project RLS. Serialize the check and initialization so a concurrent write cannot make it stale. |
+| Initialize first project | Insert one generated project with its synthetic organization. |
+| Issue first invitation | Invoke the existing invitation and audit logic with administrator enabled and assigned business level zero. The shared helper checks grant shape, deletes any superseded invitation for that recipient/project, and inserts a pending invitation with expiry. On an empty database that delete affects zero rows. |
+| Deliver | Take the project advisory lock. Match the current pending invitation, set its token digest and delivered flag, and append an audit event. The shared query also references membership/account state for non-bootstrap issuers. Reveal the one-time code only after commit in a private terminal. |
+
+The database role catalogue has two login roles on this RC. The runtime role
+lacks project insertion, invitation token/delivery updates and unscoped
+requirements reads. Thirteen tables enforce RLS. A regular role's filtered
+empty result would not prove the complete database is empty. Treat these as
+requirements on the operation, not a list of broad grants to give the web
+role. No approval exists for a new role, a database function, or changes to
+table privileges on the active RC.
 
 ## Before starting
 
