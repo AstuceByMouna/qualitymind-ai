@@ -20,8 +20,7 @@ This operation is absent from the HTTP API and normal Alembic migrations.
   qualitymind_test, reject every other operator database in pg_hba.conf and
   reject other mappings. On this fresh lab only, the launcher runs
   `REVOKE TEMP ON DATABASE qualitymind_test FROM PUBLIC` before migration.
-  Keep the
-  socket, Docker control, migration account and host administration under
+  Keep the socket, Docker control, migration account and host administration under
   launcher control. The operator receives only a locked-down interactive
   process with the socket, reviewed read-only code and dependencies, with no
   host shell, Docker socket, role memberships, database password or table grants.
@@ -55,6 +54,7 @@ docker pull postgres:17
 docker pull python:3.14-slim
 python -m pip download --only-binary=:all: -r requirements.txt -d /tmp/qa170-wheels
 python -m scripts.run_qa_first_admin_lab /tmp/qa170-wheels
+python -m scripts.run_qa_private /tmp/qa170-wheels
 ```
 
 The runner uses only new labeled containers and volumes with networking disabled.
@@ -66,12 +66,91 @@ logs, then removes the lab. The test simulates terminal confirmation. Its test-o
 peer map and fixture mutations must stay in that lab. HTTP health checks, the
 browser and paid AI are outside this pre-web test.
 
-## Private handoff pending separate approval
+## Private launcher on one Windows PC
 
-A second computer does not establish an independent operator. The owner must
-designate a separate trusted person, approve an independently confirmed
-synthetic recipient and arrange a private, unrecorded handoff. Until then,
-stop after technical validation. No prior certificate, cluster or expired
+The owner has confirmed a separate person for physical handoff. Use one PC
+under continuous owner supervision. Keep the workstation, shell and Docker
+controls with the owner. No LAN listener, second installation, container shell
+or remote sharing is needed. Stop if the desktop is recorded, mirrored, or
+cannot be kept private. The dedicated console restricts the foreground command.
+It cannot protect an unlocked desktop from someone with unsupervised physical
+access.
+
+The second command above is an automated rehearsal. It uses a new cluster,
+the same restricted peer map as the private path, and a real pseudo-terminal
+for the unmodified issue command. A synthetic driver types the responses and
+keeps the returned code in memory for an HTTPS client. It checks that the
+runtime cannot connect before retirement. The check does not validate the
+Windows console UI, human identity verification or physical handoff.
+
+| Process | Linux UID | PostgreSQL peer |
+| --- | --- | --- |
+| Local cluster supervisor | 999 (postgres) | postgres |
+| Migration, preparation and retirement | 1 (daemon) | postgres |
+| Private operator | 65534 (nobody) | qm_first_admin on qualitymind_test only |
+| Real Uvicorn API | 33 (www-data) | qm_runtime on qualitymind_test only |
+| Interactive recipient | 65532 | No database socket |
+
+These are Linux container identities, independent of Windows sign-in. The
+private profile rejects unmapped peers, including root. Only the fixture lab
+uses root mappings. Verify the reviewed local images, offline wheel directory,
+non-recording terminal and Docker Desktop Linux engine before proceeding.
+Run from the dedicated clean checkout, with the reviewed head SHA supplied by
+the reviewer. Use a matching offline wheelhouse for the selected Linux image.
+
+```powershell
+git status --short --branch
+git worktree list
+git fetch origin codex/QA-170-one-use-admin-bootstrap
+$sha = Read-Host 'Reviewed full commit SHA'
+if ($LASTEXITCODE -ne 0 -or (git rev-parse HEAD) -ne $sha -or (git rev-parse FETCH_HEAD) -ne $sha -or (git status --porcelain)) { throw 'Stop and check candidate' }
+Set-Location backend
+$env:PYTHONDONTWRITEBYTECODE = '1'
+$wheels = Read-Host 'Absolute path to reviewed Linux Python 3.12 wheels'
+python -m scripts.run_qa_private $wheels --python-image python:3.12-slim
+if ($LASTEXITCODE -ne 0) { throw 'Rehearsal failed' }
+```
+
+Stop here for automated validation. **Only after separate approval for a
+private rehearsal**, the owner may run the following command in that same
+session. It creates a new short-lived instance, performs an API login check,
+logs out and disposes of everything. It does not start a browser pilot or
+create an account for a later session.
+
+```powershell
+$recipient = Read-Host 'Approved synthetic recipient at example.invalid'
+python -m scripts.run_qa_private $wheels --python-image python:3.12-slim --reviewed-sha $sha --private-recipient $recipient
+```
+
+1. Owner confirms PRIVATE after checking the physical operator and desktop.
+   The operator sees only the new console. The owner keeps the main console
+   under control and never shares a Docker or database login.
+2. Operator independently checks and enters the exact synthetic address and
+   CONFIRM. On success, show the project ID and code directly to the recipient.
+   Use a private temporary handwritten transfer if required. Avoid copies
+   in the clipboard, files or chat. Press Enter to close the operator console.
+3. The launcher retires the operator and checks the cluster and audit. Only
+   then does the restricted API start on isolated loopback. The client trusts
+   only this instance's public leaf in memory. The private key stays in
+   disposable API memory-backed storage. No Windows trust or browser changes.
+4. In the second console the recipient alone enters the project ID, email,
+   code and a new disposable password twice. The code and password are hidden.
+   Check activation, login, assigned level 0, effective Reader, members and
+   requirements reads, logout and anonymous denial. Press Enter to close.
+   Destroy any temporary note immediately.
+5. Both windows have separate nine-minute deadlines. On error or timeout,
+   stop and confirm `Offline cleanup verified` for the exact printed run.
+   The server processes also have independent maximum lifetimes. A hard host
+   interruption can leave Docker resources. Check only the captured label
+   with `docker ps -a --filter "label=qa170.lab=$run"` and
+   `docker volume ls --filter "label=qa170.lab=$run"`, setting `$run` to
+   the exact qa170-private identifier. Have the owner verify resource IDs
+   and labels before targeted removal. Never reuse a partial instance.
+
+## Controlled process internals
+
+A separately designated operator, independently confirmed synthetic recipient
+and unrecorded channel are required for each approved handoff. No prior certificate, cluster or expired
 approval window can be reused.
 
 Inside each reviewed process set APP_ENV=qa, QA_DISPOSABLE_CLUSTER_ID to the

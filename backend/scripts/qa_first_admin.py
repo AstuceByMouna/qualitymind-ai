@@ -106,6 +106,10 @@ def retire(cluster):
         ).fetchone()
         if binding != (cluster, True):
             raise RuntimeError("No completed bootstrap for this cluster")
+        if db.execute("SELECT version_num FROM public.alembic_version").fetchall() != [
+            ("f136a0000002",)
+        ]:
+            raise RuntimeError("Unexpected retirement revision")
         if db.execute("SELECT 1 FROM pg_stat_activity WHERE usename=%s", (OPERATOR,)).fetchone():
             raise RuntimeError("Disconnect the private terminal first")
         db.execute("DROP FUNCTION qa_first.issue(text,text,text)")
@@ -133,6 +137,7 @@ def main():
         retire(cluster)
     else:
         issue(cluster)
+        input("Hand over privately. Press Enter to close this terminal. ")
 
 
 if __name__ == "__main__":
