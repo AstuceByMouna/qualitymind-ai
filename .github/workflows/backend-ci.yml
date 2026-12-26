@@ -152,6 +152,12 @@ jobs:
           python -m alembic upgrade head
           python -m alembic current
 
+      - name: Verify one-use QA bootstrap on a separate offline cluster
+        run: |
+          docker pull python:3.14-slim
+          python -m pip download --only-binary=:all: -r requirements.txt -d "$RUNNER_TEMP/qa-wheels"
+          python -m scripts.run_qa_first_admin_lab "$RUNNER_TEMP/qa-wheels"
+
       - name: Run PostgreSQL integration tests
         run: python -m pytest tests/integration -v --junitxml=reports/integration.xml
 
