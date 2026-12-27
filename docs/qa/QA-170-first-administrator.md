@@ -182,3 +182,87 @@ disabled, including Docker's logging driver for the interactive process.
    attempt. Never reissue a first invitation on a populated database.
 
 The review does not authorize live provisioning, trust changes or a deployment.
+
+## Browser activation on the same project
+
+The API-only rehearsal above is independent and consumes its own invitation.
+For browser work, start a **fresh browser run** below. Never run the API
+recipient on that instance. The same one-use operation is retired before
+Uvicorn and Next start. The launcher verifies one delivered invitation,
+no account and two audit events before starting the browser. Activation
+happens only through **Use invitation** on the Next page.
+
+### Automated verification
+
+From the reviewed checkout with Git and Docker, first prepare the offline
+Python wheels and images as above. Build from a clean temporary directory
+containing only the tracked frontend. Use locked Linux Node 24 dependencies
+and a production Next build in the clean frontend checkout. The CI workflow
+builds both. For a local prebuilt frontend, verify the Git tree, locked
+dependencies and recorded build ID. Only reviewed build outputs are eligible.
+
+```sh
+tree=$(git rev-parse HEAD:frontend)
+src=$(mktemp -d)
+git archive HEAD frontend | tar -xf - -C "$src"
+docker build -f backend/scripts/qa_browser.Dockerfile --build-arg FRONTEND_TREE="$tree" -t "qa170-private-ui:$tree" "$src"
+(cd frontend && npm ci && npm run build)
+cd backend
+python -m scripts.run_qa_private /tmp/qa170-wheels --browser ../frontend
+```
+
+The synthetic PTY driver sends the project ID, synthetic email and code only
+to the designated test UID through an abstract Unix socket in the run's
+isolated namespace. The browser receives no database socket. Both Next and
+Chromium are unprivileged processes with read-only code and temporary files
+in memory. The UI certificate is signed by a fresh test issuer, whose private
+key is removed before use. Only the test Chromium user's ephemeral NSS database
+trusts that issuer. The API leaf is trusted only by the Next process. No host
+binding, OS trust write, browser exception, storage state, screenshot or trace
+is required. Verify HTTPS issuer and anonymous denial, accepted invitation
+feedback, login, Requirements Workbench, exact original project ID, effective
+Reader, member row, logout, subsequent denial and run-specific cleanup.
+
+### Owner browser session after explicit authorization
+
+The Windows path requires dedicated, valid and already trusted localhost TLS
+files outside the repository. Keep only localhost.crt and server.key in the
+user-private, non-synced directory. Do not reuse expired test certificates.
+Do not import a root or make a browser exception as part of this procedure.
+Use a separate, clean Chrome profile to avoid sharing cookies with other
+localhost applications. Close unrelated local clients, check the exclusive
+loopback port 13070 and confirm the physical operator and recipient separately.
+The launcher verifies the certificate and key in memory against normal system
+trust before provisioning. Chrome still has to verify the actual site.
+
+Use the reviewed Windows variables from the earlier section, plus the verified
+build directory. For Windows-built dependencies supply the reviewed matching
+Linux Next SWC package directory. Use the following **instead of** the
+interactive API command.
+
+```powershell
+$frontend = Read-Host 'Reviewed built frontend path'
+$swc = Read-Host 'Matching Linux Next SWC package path'
+$tls = Read-Host 'Private pre-approved localhost TLS directory'
+python -m scripts.run_qa_private $wheels --python-image python:3.12-slim --reviewed-sha $sha --private-recipient $recipient --browser $frontend --linux-swc $swc --desktop-tls $tls
+```
+
+1. The owner keeps control of Windows. The independent operator confirms the
+   intended synthetic email in the private console and hands the ID and code
+   directly to the recipient. Press Enter in that console to retire access.
+2. Only when the owner console reports readiness, open
+   https://localhost:13070/access and check the secure indicator. The dedicated
+   relay passes encrypted bytes to Next. No API or database port is published.
+   Stop at any warning, mismatch or unexpected sign-in state.
+3. Select **Use invitation**, enter the project ID, synthetic email, new
+   disposable password and private code. Shield the screen and do not record
+   the code field. Select **Accept invitation**, verify the confirmation and
+   sign in with the same project and email. Record only redacted observations.
+4. Check Requirements Workbench and Project access. Verify the original
+   project ID, one member, one administrator and effective Reader. Keep this
+   same project for the short session. Do not make real AI requests.
+5. Sign out, close the dedicated profile and press Enter in the owner console.
+   Stop immediately on error. After ten minutes the launcher closes the relay
+   and discards the session automatically. Verify the exact cleanup marker
+   and absence of run resources as above. A completed run grants no approval
+   to merge or deploy. No project can be resumed after disposal.

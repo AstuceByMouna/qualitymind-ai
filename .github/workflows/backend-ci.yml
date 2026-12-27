@@ -162,6 +162,22 @@ jobs:
       - name: Run PostgreSQL integration tests
         run: python -m pytest tests/integration -v --junitxml=reports/integration.xml
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Check same-project browser activation with private TLS
+        run: |
+          tree=$(git rev-parse HEAD:frontend)
+          mkdir "$RUNNER_TEMP/browser-src"
+          git -C .. archive HEAD frontend | tar -xf - -C "$RUNNER_TEMP/browser-src"
+          docker build -f scripts/qa_browser.Dockerfile --build-arg FRONTEND_TREE="$tree" \
+            -t "qa170-private-ui:$tree" "$RUNNER_TEMP/browser-src"
+          (cd ../frontend && npm ci && npm run build)
+          python -m scripts.run_qa_private "$RUNNER_TEMP/qa-wheels" --browser ../frontend
+
       - name: Publish integration job summary
         if: always()
         run: python scripts/junit_summary.py reports/integration.xml "Integration Tests"

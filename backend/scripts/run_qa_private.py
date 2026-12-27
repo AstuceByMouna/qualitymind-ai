@@ -1,5 +1,6 @@
 """Owner-controlled, offline first-admin rehearsal. Defaults to synthetic verification."""
 import argparse
+from contextlib import nullcontext
 import os
 from pathlib import Path
 import queue
@@ -8,6 +9,7 @@ import subprocess
 import threading
 import time
 
+from scripts import qa_browser
 from scripts.qa_disposable import BACKEND, docker, instance
 
 MIGRATOR = ("1", "postgres")
@@ -21,7 +23,7 @@ def terminal(command, seconds):
                    check=True, timeout=seconds)
 
 
-def launch(wheels, image, address):
+def launch(wheels, image, address, browser=None, relay=None):
     with instance(wheels, image, profile="private") as (db, runner, psql, cluster):
         def query(statement):
             return docker(*psql, "-d", "qualitymind_test", "-c", statement, capture=True)
@@ -61,7 +63,7 @@ def launch(wheels, image, address):
             else:
                 client = subprocess.Popen([
                     "docker", *process(OPERATOR, "-i", "-e", "QA_TEST_DISPOSABLE=private-pty"),
-                    "scripts.check_qa_private",
+                    "scripts.check_qa_private", *(["browser"] if browser else []),
                 ], text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
                 status = queue.Queue()
                 threading.Thread(target=lambda: status.put(client.stdout.readline()),
@@ -93,7 +95,14 @@ def launch(wheels, image, address):
             leaf = docker("exec", api, "cat", "/tmp/public.pem", capture=True)
             if not re.fullmatch(r"-----BEGIN CERTIFICATE-----\s+[A-Za-z0-9+/=\s]+-----END CERTIFICATE-----", leaf):
                 raise RuntimeError("Invalid public certificate")
-            if client:
+            if browser:
+                if query("SELECT count(*) FROM qm_accounts") != "0":
+                    raise RuntimeError("Unexpected activation before browser handoff")
+                qa_browser.run(browser, db, api, leaf, client, relay)
+                if relay:
+                    print("Desktop session ended. Owner acceptance must be recorded separately.")
+                    return
+            elif client:
                 client.stdin.write(leaf + "\n")
                 client.stdin.close()
                 if client.wait(timeout=55) or not client.stdout.read().startswith("PASS HTTPS"):
@@ -108,7 +117,7 @@ def launch(wheels, image, address):
                        (SELECT count(*) FROM qm_invites)
             """) != "1|1|0|0":
                 raise RuntimeError("Unexpected login audit or residual session")
-            print("PASS real HTTPS API activation, login, effective Reader, logout and audit")
+            print("PASS committed administrator, one login audit, no session or invitation left")
         finally:
             if client and client.poll() is None:
                 client.kill()
@@ -121,7 +130,12 @@ def main():
     parser.add_argument("--python-image", default="python:3.14-slim")
     parser.add_argument("--private-recipient")
     parser.add_argument("--reviewed-sha")
+    parser.add_argument("--browser", type=Path, metavar="BUILT_FRONTEND")
+    parser.add_argument("--linux-swc", type=Path)
+    parser.add_argument("--desktop-tls", type=Path)
     args = parser.parse_args()
+    if args.desktop_tls and not (args.browser and args.private_recipient):
+        raise SystemExit("Desktop TLS is only for approved browser sessions")
     if args.private_recipient is not None:
         if os.name != "nt" or not re.fullmatch(r"[a-z0-9._+%-]+@example\.invalid", args.private_recipient):
             raise SystemExit("Private Windows QA requires a synthetic recipient")
@@ -133,7 +147,10 @@ def main():
             raise SystemExit("Use a reviewed local image")
         if input("Separate operator present, private unrecorded desktop. Type PRIVATE: ") != "PRIVATE":
             raise SystemExit("Cancelled")
-    launch(args.wheels.resolve(strict=True), args.python_image, args.private_recipient)
+    browser = qa_browser.reviewed_image(args.browser, args.linux_swc) if args.browser else None
+    desktop = qa_browser.desktop(args.desktop_tls) if browser and args.private_recipient else nullcontext()
+    with desktop as relay:
+        launch(args.wheels.resolve(strict=True), args.python_image, args.private_recipient, browser, relay)
 
 
 if __name__ == "__main__":

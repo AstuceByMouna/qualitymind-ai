@@ -3,6 +3,8 @@ import os
 import pty
 import re
 import select
+import socket
+import struct
 import subprocess
 import sys
 
@@ -71,8 +73,24 @@ if __name__ == "__main__":
     drive(False)
     synthetic = drive(True)
     # No code in host pipes, persistent volumes, process arguments or Docker logs.
-    print("PTY CLOSED", flush=True)
-    leaf = sys.stdin.read()
-    denied(qa.OPERATOR)
-    denied("qm_runtime")
-    recipient(leaf, synthetic)
+    if sys.argv[1:] == ["browser"]:
+        # Test-only transfer in the isolated Linux network namespace. No files or TCP.
+        with socket.socket(socket.AF_UNIX) as channel:
+            channel.bind("\0qa170-disposable")
+            channel.listen(1)
+            channel.settimeout(150)
+            print("PTY CLOSED", flush=True)
+            with channel.accept()[0] as peer:
+                _, uid, _ = struct.unpack("3i", peer.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12))
+                if uid != 1000:
+                    raise RuntimeError("Unexpected synthetic recipient")
+                denied(qa.OPERATOR)
+                denied("qm_runtime")
+                peer.sendall("\n".join(synthetic).encode())
+        print("PASS private browser handoff")
+    else:
+        print("PTY CLOSED", flush=True)
+        leaf = sys.stdin.read()
+        denied(qa.OPERATOR)
+        denied("qm_runtime")
+        recipient(leaf, synthetic)
