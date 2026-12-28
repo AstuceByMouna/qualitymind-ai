@@ -173,6 +173,8 @@ def run(browser, db, api, leaf, client, relay):
                 "ui", "desktop" if relay else "check", capture=True)
     docker("exec", ui, "sh", "-ec",
            "for i in $(seq 1 100); do test ! -f /tmp/ready || exit 0; sleep .3; done; exit 1")
+    print("Next to API strict HTTPS 200/401, connection refusals during startup",
+          int(docker("exec", ui, "cat", "/tmp/probe", capture=True)), flush=True)
     if docker("exec", ui, "cat", "/ui/.next/BUILD_ID", capture=True) != build:
         raise RuntimeError("Next build changed")
     print("Next build", build)

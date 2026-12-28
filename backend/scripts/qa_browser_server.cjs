@@ -4,6 +4,27 @@ const https = require("node:https");
 const {execFileSync} = require("node:child_process");
 const next = require("next");
 
+async function verifyBackend() {
+  const deadline = performance.now() + 20000;
+  let refused = 0;
+  while (true) {
+    let response;
+    try {
+      response = await fetch(process.env.API_BASE_URL+"/health",{signal:AbortSignal.timeout(3000)});
+    } catch (error) {
+      if (error.cause?.code !== "ECONNREFUSED" || performance.now() >= deadline) throw error;
+      refused++;
+      await new Promise(resolve=>setTimeout(resolve,200));
+      continue;
+    }
+    if (response.status !== 200 || (await response.json()).status !== "ok") throw Error("Health failed");
+    const anon = await fetch(process.env.API_BASE_URL+"/access/me",{signal:AbortSignal.timeout(3000)});
+    if (anon.status !== 401) throw Error("Anonymous check failed");
+    fs.writeFileSync("/tmp/probe",String(refused));
+    return;
+  }
+}
+
 async function main() {
   process.umask(0o077);
   const owner = process.argv[2] === "desktop";
@@ -21,6 +42,7 @@ async function main() {
       "-CAkey","/tmp/ca.key","-CAcreateserial","-extfile","/tmp/extensions","-out",cert);
     fs.unlinkSync("/tmp/ca.key");
   }
+  await verifyBackend();
   const app = next({dev:false, hostname:"localhost", port:13070});
   await app.prepare();
   const server = https.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)},
